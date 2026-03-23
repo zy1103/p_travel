@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>旅游分析管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/map/js/china.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            padding-left: 220px;
+        }
+        .header {
+            background-color: #1E90FF;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 220px;
+            right: 0;
+            z-index: 1000;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        .user-email {
+            margin-right: 15px;
+            font-size: 14px;
+        }
+        .logout-btn {
+            background-color: #FF4500;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .main-container {
+            display: flex;
+            min-height: 100vh;
+            margin-top: 60px;
+        }
+        .sidebar {
+            width: 200px;
+            background-color: #333;
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            margin-top: 60px;
+        }
+        .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .menu-item:hover, .menu-item.active {
+            background-color: #1E90FF;
+        }
+        .menu-item i {
+            margin-right: 10px;
+        }
+        .content {
+            flex: 1;
+            padding: 20px;
+            margin-left: 0;
+        }
+        .stats-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 200px;
+        }
+        .stat-card h3 {
+            margin-top: 0;
+            color: #666;
+            font-size: 14px;
+        }
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1E90FF;
+        }
+        .chart-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px;
+            margin-bottom: 20px;
+            height: 400px;
+        }
+        .chart-title {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 16px;
+            color: #333;
+        }
+        .search-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .search-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .search-bar select, .search-bar input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 150px;
+        }
+        .search-bar button {
+            background-color: #1E90FF;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .search-bar button:hover {
+            background-color: #187bcd;
+        }
+        .product-list {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px;
+        }
+        .product-card {
+            border: 1px solid #eee;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .product-info h4 {
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+        .product-info p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        .platform-tag {
+            padding: 3px 8px;
+            border-radius: 3px;
+            color: white;
+            font-size: 12px;
+        }
+        .ctrip {
+            background-color: #FF6A00;
+        }
+        .qunar {
+            background-color: #1BA9BA;
+        }
+        .ctg {
+            background-color: #FF0000;
+        }
+        .product-actions {
+            display: flex;
+            align-items: center;
+        }
+        .favorite-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #ccc;
+            margin-left: 10px;
+        }
+        .favorite-btn.favorited {
+            color: #FFD700;
+        }
+        .profile-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        .profile-info {
+            margin-bottom: 20px;
+        }
+        .profile-info p {
+            margin: 10px 0;
+        }
+        .map-container {
+            width: 100%;
+            height: 500px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <ul class="sidebar-menu">
+            <li class="menu-item" onclick="switchTab('home')">
+                <i>🏠</i>首页
+            </li>
+            <li class="menu-item" onclick="switchTab('search')">
+                <i>🔍</i>搜索
+            </li>
+            <li class="menu-item active" onclick="switchTab('favorites')">
+                <i>⭐</i>收藏
+            </li>
+            <li class="menu-item" onclick="switchTab('profile')">
+                <i>👤</i>个人中心
+            </li>
+        </ul>
+    </div>
+
+    <!-- 头部 -->
+    <div class="header">
+        <h1>旅游分析管理系统</h1>
+        <div class="user-info">
+            <div class="user-email">{{ username }}</div>
+            <button class="logout-btn" onclick="logout()">退出</button>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <div class="content">
+
+            <!-- 收藏页 -->
+            <div id="favorites" class="tab-content">
+                <div class="product-list">
+                    <h2>我的收藏</h2>
+                    <div id="favorites-container">
+                        <!-- 收藏列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+
+    <script>
+        // 全局变量存储收藏状态
+        let favorites = {};
+        let currentUser = '{{ username }}';
+
+        // 切换标签页
+        function switchTab(tabId) {
+
+            if (tabId === 'home') {
+                //loadHomeData();
+                 window.location.href = '/polls/shoujianmian/';
+            } else if (tabId === 'search') {
+                window.location.href = '/polls/search/';
+            } else if (tabId === 'favorites') {
+                loadFavorites()
+            } else if (tabId === 'profile') {
+                window.location.href = '/polls/profile/';
+            }
+        }
+
+        // 加载首页数据
+        function loadHomeData() {
+            // 1. 加载统计数据
+            axios.get('/polls/travel_stats/')
+                .then(response => {
+                    document.getElementById('total-products').textContent = `${response.data.total_products} 个`;
+                    document.getElementById('total-destinations').textContent = `${response.data.destinations} 个`;
+                    document.getElementById('total-cities').textContent = `${response.data.cities} 个`;
+                })
+                .catch(error => {
+                    console.error('加载统计数据失败:', error);
+                });
+
+            // 2. 加载地图数据
+            axios.get('/polls/travel_map_data/')
+                .then(response => {
+                    initMapChart(response.data);
+                })
+                .catch(error => {
+                    console.error('加载地图数据失败:', error);
+                });
+
+            // 3. 加载图表数据
+            axios.get('/polls/travel_chart_data/')
+                .then(response => {
+                    initBrandChart(response.data.brands);
+                    initTypeChart(response.data.types);
+                })
+                .catch(error => {
+                    console.error('加载图表数据失败:', error);
+                });
+        }
+
+        // 初始化地图图表
+        function initMapChart(mapData) {
+            const chart = echarts.init(document.getElementById('china-map'));
+            const option = {
+                title: {
+                    text: '中国旅游热力分布图',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: params => `${params.name}<br/>旅游产品数量: ${params.value}`
+                },
+                visualMap: {
+                    min: 0,
+                    max: Math.max(...mapData.map(item => item.value)) || 100,
+                    text: ['高', '低'],
+                    inRange: {
+                        color: ['#50a3ba', '#eac736', '#d94e5d']
+                    }
+                },
+                series: [{
+                    name: '旅游产品数量',
+                    type: 'map',
+                    map: 'china',
+                    data: mapData
+                }]
+            };
+            chart.setOption(option);
+
+            // 地图点击事件
+            chart.on('click', params => {
+                document.getElementById('location-select').value = params.name;
+                if (document.getElementById('search').classList.contains('active')) {
+                    searchProducts();
+                }
+            });
+        }
+
+        // 初始化品牌图表
+        function initBrandChart(brands) {
+            const chart = echarts.init(document.getElementById('brand-chart'));
+            const option = {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: brands.map(item => item.platform)
+                },
+                yAxis: {
+                    type: 'value'
+                },
+                series: [{
+                    data: brands.map(item => item.count),
+                    type: 'bar',
+                    itemStyle: {
+                        color: '#1E90FF'
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+
+        // 初始化类型图表
+        function initTypeChart(types) {
+            const chart = echarts.init(document.getElementById('type-chart'));
+            const option = {
+                tooltip: {
+                    trigger: 'item'
+                },
+                series: [{
+                    name: '旅游类型',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    data: types.map(item => ({
+                        value: item.count,
+                        name: item.product_type
+                    }))
+                }]
+            };
+            chart.setOption(option);
+        }
+
+        // 搜索产品
+        function searchProducts() {
+            const params = {
+                area: document.getElementById('location-select').value,
+                price_range: document.getElementById('price-range').value,
+                product_type: document.getElementById('tour-type').value,
+                platform: document.getElementById('platform').value
+            };
+
+            axios.get('/polls/travel_products/', { params })
+                .then(response => {
+                    // 检查收藏状态
+                    const productIds = response.data.map(p => p.id);
+                    return axios.get('/polls/user_favorites/', {
+                        params: { ids: productIds.join(',') }
+                    }).then(favResponse => {
+                        const favoriteIds = favResponse.data;
+                        const products = response.data.map(product => ({
+                            ...product,
+                            isFavorite: favoriteIds.includes(product.id)
+                        }));
+                        displayProducts(products, 'products-container');
+                    });
+                })
+                .catch(error => {
+                    console.error('搜索产品失败:', error);
+                });
+        }
+
+        // 显示产品列表
+        function displayProducts(products, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            if (products.length === 0) {
+                container.innerHTML = '<p>没有找到符合条件的旅游产品</p>';
+                return;
+            }
+
+            products.forEach(product => {
+                const platformClass = product.platform === '携程' ? 'ctrip' :
+                                     product.platform === '去哪儿' ? 'qunar' : 'ctg';
+
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="product-info">
+                        <h4>${product.product_name} (${product.area})</h4>
+                        <p>价格: ${product.price}元 | 类型: ${product.product_type} | 出发日期: ${product.departure_date || '未指定'}</p>
+                        <p>${product.product_description || ''}</p>
+                        <span class="platform-tag ${platformClass}">${product.platform}</span>
+                    </div>
+                    <div class="product-actions">
+                        <button class="favorite-btn ${product.isFavorite ? 'favorited' : ''}"
+                                onclick="toggleFavorite(${product.id}, this)">★</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 加载收藏列表
+        function loadFavorites() {
+            axios.get('/polls/user_favorites/')
+                .then(response => {
+                    const favoriteIds = response.data;
+                    if (favoriteIds.length === 0) {
+                        document.getElementById('favorites-container').innerHTML = '<p>您还没有收藏任何旅游产品</p>';
+                        return;
+                    }
+
+                    return axios.get('/polls/travel_products/', {
+                        params: { ids: favoriteIds.join(',') }
+                    }).then(response => {
+                        const products = response.data.map(product => ({
+                            ...product,
+                            isFavorite: true
+                        }));
+                        displayProducts(products, 'favorites-container');
+                    });
+                })
+                .catch(error => {
+                    console.error('加载收藏列表失败:', error);
+                });
+        }
+
+        // 切换收藏状态
+        function toggleFavorite(productId, element) {
+            const isFavorite = !element.classList.contains('favorited');
+
+            axios.post('/polls/toggle_favorite/', {
+                product_id: productId,
+                is_favorite: isFavorite
+            }).then(() => {
+                element.classList.toggle('favorited', isFavorite);
+                if (document.getElementById('favorites').classList.contains('active')) {
+                    loadFavorites();
+                }
+            }).catch(error => {
+                console.error('更新收藏状态失败:', error);
+            });
+        }
+
+        // 加载个人资料
+        function loadProfile() {
+            axios.get('/polls/user_profile/')
+                .then(response => {
+                    document.getElementById('register-time').textContent = response.data.register_time || '未知';
+                    document.getElementById('last-login').textContent = response.data.last_login || '未知';
+                })
+                .catch(error => {
+                    console.error('加载个人资料失败:', error);
+                });
+        }
+
+        // 退出登录
+        function logout() {
+            axios.post('/polls/logout/')
+                .then(() => {
+                    window.location.href = '/polls/';
+                })
+                .catch(error => {
+                    console.error('退出登录失败:', error);
+                });
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            loadFavorites();
+        };
+    </script>
+</body>
+</html>
